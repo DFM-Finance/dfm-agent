@@ -19,6 +19,8 @@ import { ONLY_DFM_KEY_MSG, assertHostDefaults, envCredentials, keyOnly, type Cre
 import { SiwsSession } from './session.js';
 import { dfmClientHeaders } from './client-header.js';
 import type { SignerRequest } from './app-wallet-owner.js';
+import type { PartialRebalance } from './error-hints.js';
+import type { KeylessExecResult } from './keyless.js';
 
 /** Response of the headless app-wallet routes (see api agent-app-wallet.controller.ts). */
 export type AgentAppWalletStep =
@@ -586,7 +588,7 @@ export class DfmApiClient {
   async executeViaOperatingWallet(
     tool: string,
     args: Record<string, unknown>,
-  ): Promise<{ signature?: string; status: string; note?: string; vaultAddress?: string }> {
+  ): Promise<KeylessExecResult> {
     const base = operatingOperationKey(tool, args);
     const now = Date.now();
     let op = this.unansweredOps.get(base);
@@ -595,7 +597,7 @@ export class DfmApiClient {
       this.unansweredOps.set(base, op);
     }
     const first = await this.authRequest<
-      | { signature?: string; status: string; note?: string; vaultAddress?: string }
+      | KeylessExecResult
       | { status: 'pending'; jobId: string; poll: string; note?: string }
     >('/agent/operating/execute', {
       method: 'POST',
@@ -629,7 +631,7 @@ export class DfmApiClient {
    */
   private async pollOperatingJob(
     jobId: string,
-  ): Promise<{ signature?: string; status: string; note?: string; vaultAddress?: string }> {
+  ): Promise<KeylessExecResult> {
     const INTERVAL_MS = 3_000;
     const MAX_ATTEMPTS = 60; // ~3 min
 
@@ -642,7 +644,9 @@ export class DfmApiClient {
         note?: string;
         error?: string;
         errorStatus?: number;
+        errorCode?: string;
         vaultAddress?: string;
+        partialRebalance?: PartialRebalance;
       }>(`/agent/operating/execute/${jobId}`);
 
       if (job.jobStatus === 'running') continue;
@@ -653,6 +657,7 @@ export class DfmApiClient {
           status: job.execStatus ?? 'complete',
           ...(job.note ? { note: job.note } : {}),
           ...(job.vaultAddress ? { vaultAddress: job.vaultAddress } : {}),
+          ...(job.partialRebalance ? { partialRebalance: job.partialRebalance } : {}),
         };
       }
 
@@ -660,7 +665,7 @@ export class DfmApiClient {
       // an earlier one succeeded). Saying so is what stops a retry that would
       // duplicate real, already-spent work.
       throw new Error(
-        `${job.errorStatus ? `DFM API ${job.errorStatus}: ` : ''}${job.error ?? 'the write failed'}` +
+        `${job.errorStatus ? `DFM API ${job.errorStatus}: ` : ''}${job.error ?? 'the write failed'}${job.errorCode ? ` (${job.errorCode})` : ''}` +
           (job.signature
             ? ` — but transaction ${job.signature} DID land. Reconcile onchain before retrying.`
             : ''),

@@ -42,6 +42,16 @@ for (const name of ['RebalanceTooFrequent', 'SwapSlippageExceeded', 'Insufficien
 }
 assert(!instructions.includes('ConfigTimelocked'), 'instructions do not cite ConfigTimelocked (unreachable in v1)');
 
+// Slippage outcomes (v.2399): the coded 409, the partial rebalance, and the cooldown that is NOT slippage.
+assert(hintLine.includes('SLIPPAGE_EXCEEDED') && hintLine.includes('nothing was swapped'), 'hints explain SLIPPAGE_EXCEEDED: nothing moved');
+assert(/NOT slippage/.test(hintLine), 'hints say the cooldown is not slippage');
+assert(/raise slippageBps only after the human says yes/.test(hintLine), 'hints gate raising slippage on the human');
+const partialLine = instructions.split('\n').find((l) => l.includes('partialRebalance')) ?? '';
+assert(/0\.25 → 0\.5 → 1 → 2 → 3%/.test(partialLine), 'partialRebalance bullet carries the slippage ladder');
+assert(/explicit yes/.test(partialLine) && /never set the token to 0%/.test(partialLine), 'partialRebalance bullet: owner consent, no 0% for a price move');
+const tools = (await client.listTools()).tools;
+assert((tools.find((t) => t.name === 'rebalance_to_targets')?.description ?? '').includes('partialRebalance'), 'rebalance_to_targets description mentions partialRebalance');
+
 await client.close();
 
 if (failures > 0) {

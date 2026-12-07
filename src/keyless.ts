@@ -37,6 +37,7 @@
  */
 import type { AgentConfig } from './config.js';
 import { assertHostDefaults, envCredentials, type CredentialSource } from './context.js';
+import type { PartialRebalance } from './error-hints.js';
 
 /**
  * True when the operator EXPLICITLY pointed this process at a keypair.
@@ -106,6 +107,8 @@ export interface KeylessExecResult {
   note?: string;
   /** Present for launch_vault so callers can manage/fund the created DTF. */
   vaultAddress?: string;
+  /** Set by a rebalance that stopped partway; see error-hints.ts. */
+  partialRebalance?: PartialRebalance;
 }
 
 

@@ -1,0 +1,6 @@
+{
+  "_why": "Copied from contracts/idl/*.json (address + the three error codes this test reads). Lives inside agent/ because publish-agent.yml builds and tests an isolated copy of agent/ alone. Re-copy if an IDL address or error code changes.",
+  "dtf_rebalancer": { "address": "CpaZpZrugfc4MC4h3hoFRYrSZgd7G3puzqVZ8a4KMpGH", "errors": [{ "code": 6008, "name": "RebalanceTooFrequent" }] },
+  "dtf_zapper": { "address": "HVvK9P3yqJAS5rsWPr9J7EHhYFSmoAi2V1HmiL75RQQQ", "errors": [{ "code": 6008, "name": "VaultEmergencyRecovery" }] },
+  "dtf_vault": { "address": "96garpVfmLBkvK33fh7f5edfe85UbhmZ6K67freykxsC", "errors": [{ "code": 6008, "name": "NoAssets" }] }
+}
