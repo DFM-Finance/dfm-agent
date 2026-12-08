@@ -80,7 +80,7 @@ function defineRead<S extends z.ZodRawShape>(def: {
 
 /** All nine read tools are public reads: served by every lane. */
 const READ_LANES: LaneFlags = { stdio: true, remote: true, next: true };
-const READ_ANN = { readOnlyHint: true, openWorldHint: true };
+const READ_ANN = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
 const KEY_NOTE =
   ' On this remote server it reads the account of the read-only `dfm_` key you connect with ' +
   '(`Authorization: Bearer dfm_…` header); without a key it answers how to connect one.';

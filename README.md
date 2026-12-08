@@ -33,6 +33,12 @@ claude mcp add dfm --env DFM_API_KEY=dfm_... --env DFM_AGENT_WRITE_ENABLED=true 
   -- npx -y @dfm-fi/agent@latest                                           # read + write
 ```
 
+Skill only (no server), for any agent that reads `SKILL.md` ([skills.sh](https://skills.sh)):
+
+```bash
+npx skills add DFM-Finance/dfm-agent
+```
+
 Claude Desktop (`claude_desktop_config.json`):
 
 ```json
@@ -57,6 +63,30 @@ Then ask the agent to `onboard`: it creates its identity keypair, signs in, sets
 avatar is generated when there is no image), creates an app wallet owned by a local P-256 key, and
 prints the funding step — send USDC and SOL to the identity public key, then `app_wallet_fund {usdc, sol}`.
 `whoami` prints the same funding step while the app wallet is short. No API key is needed for writes.
+
+## Use it from the Vercel AI SDK
+
+```ts
+import { createMCPClient } from '@ai-sdk/mcp';
+import { generateText } from 'ai';
+
+const mcp = await createMCPClient({
+  transport: {
+    type: 'http', // remote, read-only: no install
+    url: 'https://app.dfm.finance/api/v2/mcp',
+    headers: { Authorization: `Bearer ${process.env.DFM_API_KEY}` }, // optional: get_portfolio needs it
+  },
+});
+try {
+  const { text } = await generateText({ model, tools: await mcp.tools(), prompt: 'Which funds hold SOL?' });
+} finally {
+  await mcp.close();
+}
+```
+
+For the write tools use the stdio server: `new StdioMCPTransport({ command: 'npx', args: ['-y', '@dfm-fi/agent@latest'], env })`
+(from `@ai-sdk/mcp/mcp-stdio`) with `DFM_API_KEY` and `DFM_AGENT_WRITE_ENABLED=true` in `env`. Every tool carries
+`readOnlyHint` / `destructiveHint`, so the app can ask a person before a tool that moves money runs.
 
 ## How money moves
 

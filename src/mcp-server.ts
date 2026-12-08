@@ -135,7 +135,7 @@ export const server = new McpServer(
       '• CHANGE TARGETS → `update_vault_assets {vault, assets:[...]}`. This is config-only. To remove a funded mint: first keep it at 0% while adding/reweighting the survivors, call `rebalance_to_targets` to drain it, verify it is empty, then call `update_vault_assets` again to drop it. The same staged mechanic is used in keypair and keyless mode.\n' +
       '• ENABLE rebalancing on an OLDER vault that lacks a config → `init_rebalancer {vault}` (NOT needed for vaults made with launch_vault — they already have it).\n' +
       '• FEES → there is no per-vault fee tool: entry + exit fees are factory-global and set by the protocol, not the creator. A vault has no management fee.\n' +
-      '• HAND OVER / ACCEPT control → NOT available yet in this MCP: `transfer_admin` refuses and transfers nothing; `accept_admin_transfer` only reconciles an acceptance that already landed (`landedSignature`). Tell the human to do it in the app.\n' +
+      '• HAND OVER / ACCEPT control → NOT available yet in this MCP: `transfer_admin` refuses and transfers nothing; `accept_admin_transfer` only reconciles an acceptance that already landed (`landedSignature`). Tell the human it is not available yet, in the app or here.\n' +
       '• POLICY → every fund runs the same default policy; there is no tool to change it (Policy v2 — coming soon).\n' +
       '• RECOVER a stuck deposit/redeem → `zap_status` to inspect, then `zap_v2_update_envelope` (loosen the pinned slippage/min-out floors) or `zap_v2_cancel` (return the held funds as-is).\n\n' +
       '## SAFETY + ERRORS\n' +
@@ -302,7 +302,7 @@ server.registerTool(
       'has a different fix. This is NOT the main wallet; it is the address the SERVER signs ' +
       'with on the user\'s behalf.',
     inputSchema: {},
-    annotations: { readOnlyHint: true, openWorldHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   async () => {
     const SETUP_URL = 'https://app.dfm.finance/account';
@@ -413,7 +413,7 @@ server.registerTool(
     title: 'Follow a trader',
     description: 'Follow a trader by wallet address. Moves no funds.',
     inputSchema: { wallet: z.string().min(32).max(44) },
-    annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   followHandler(true),
 );
@@ -424,7 +424,7 @@ server.registerTool(
     title: 'Unfollow a trader',
     description: 'Stop following a trader by wallet address. Moves no funds.',
     inputSchema: { wallet: z.string().min(32).max(44) },
-    annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   followHandler(false),
 );
@@ -442,7 +442,7 @@ server.registerTool(
       context: z.string().max(4000).optional(),
       contact: z.string().max(120).optional().describe('email or X handle for a reply'),
     },
-    annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   },
   async ({ title, description, context, contact }) => {
     try {
@@ -464,7 +464,7 @@ server.registerTool(
       'Needs a SIWS sign-in (a local keypair, DFM_AGENT_KEYPAIR_PATH) — a dfm_ API key cannot create an app wallet. ' +
       'Idempotent: returns the existing app wallet if there is one. Moves no funds.',
     inputSchema: {},
-    annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   async () => {
     try {
@@ -486,7 +486,7 @@ server.registerTool(
       'there once (0600, never overwritten) and used immediately, no restart. Returns only the public key. Step 1 of: ' +
       ONBOARDING_ORDER + '. Moves no funds.',
     inputSchema: {},
-    annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   async () => {
     try {
@@ -513,7 +513,7 @@ server.registerTool(
       bio: z.string().max(160).optional(),
       uploadAvatar: z.boolean().optional().describe('default true: upload the operator image, or the generated default when there is none'),
     },
-    annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   async ({ displayName, bio, uploadAvatar }) => {
     try {
@@ -561,7 +561,7 @@ server.registerTool(
       allowArbitraryPrograms: z.boolean().optional(),
       expiresAt: z.string().datetime().optional().describe('ISO-8601, in the future'),
     },
-    annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   },
   async (input) => {
     try {
@@ -581,7 +581,7 @@ server.registerTool(
       'operator, saying which. Creates the identity wallet and the app wallet if missing; never mints an API key. ' +
       'Moves no funds.',
     inputSchema: {},
-    annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   async () => {
     try {
@@ -617,7 +617,7 @@ server.registerTool(
     inputSchema: {
       destination: z.enum(['sign_in_wallet', 'app_wallet']).optional().describe('where the rent goes; default app_wallet (then app_wallet_withdraw moves the SOL to your sign-in wallet)'),
     },
-    annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   async ({ destination }) => {
     const write = writeGate();
@@ -640,7 +640,7 @@ server.registerTool(
       'earned: `rules.howToEarn` lists every action with what it pays and what it waits for, `rules.doesNotEarn` what never ' +
       'counts. Answer any "how do I earn XP / why did this not pay" from here, never from memory.',
     inputSchema: {},
-    annotations: { readOnlyHint: true, openWorldHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   async () => {
     try {
@@ -660,7 +660,7 @@ server.registerTool(
       'sign-in/funding wallet, API base URL + cluster, and whether the real-money WRITE path is enabled. ' +
       'Call this first to confirm the agent is wired correctly.',
     inputSchema: {},
-    annotations: { readOnlyHint: true, openWorldHint: true },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   async () => {
     // A fresh headless agent has neither an API key nor an identity keypair
@@ -1204,8 +1204,8 @@ server.registerTool(
   {
     title: 'Transfer vault admin control (high sensitivity)',
     description:
-      'NOT AVAILABLE YET IN THIS MCP. Admin transfer has no app-wallet executor here, so this ' +
-      'tool always refuses; no control is transferred. Do it in the app.',
+      'NOT AVAILABLE YET, in this MCP or in the app. This tool always refuses and no control is ' +
+      'transferred. Tell the human it is not available.',
     inputSchema: {
       vault: z.string().regex(BASE58, 'Invalid base58 vault address'),
       newAdmin: z.string().regex(BASE58, 'Invalid base58 new-admin address'),
@@ -1300,7 +1300,7 @@ server.registerTool(
       to: withdrawToField,
       confirmPhrase: confirmPhraseField,
     },
-    annotations: { title: 'DFM app wallet withdraw', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    annotations: { title: 'DFM app wallet withdraw', readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   },
   async ({ to, confirmPhrase }) => {
     const gate = confirmGate('app_wallet_withdraw', confirmPhrase);
@@ -1356,7 +1356,7 @@ server.registerTool(
       to: withdrawToField,
       confirmPhrase: confirmPhraseField,
     },
-    annotations: { title: 'DFM asset withdraw', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    annotations: { title: 'DFM asset withdraw', readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   },
   async ({ mint, amount, to, confirmPhrase }) => {
     const gate = confirmGate('withdraw_asset', confirmPhrase);
@@ -1447,7 +1447,7 @@ server.registerTool(
       sol: z.number().nonnegative().optional(),
       confirmPhrase: confirmPhraseField,
     },
-    annotations: { title: 'DFM app wallet fund', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    annotations: { title: 'DFM app wallet fund', readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   },
   async ({ usdc, sol, confirmPhrase }) => {
     const gate = confirmGate('app_wallet_fund', confirmPhrase);
